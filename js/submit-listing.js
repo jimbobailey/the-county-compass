@@ -10,7 +10,41 @@ document.addEventListener("DOMContentLoaded", function () {
     const MAX_SOURCE_IMAGE_BYTES = 10 * 1024 * 1024;
     const OUTPUT_IMAGE_WIDTH = 1254;
     const OUTPUT_IMAGE_HEIGHT = 1254;
-    const IMAGE_BUILD_MARKER = "square-source-crop-v4-20260717";
+    const IMAGE_BUILD_MARKER = "square-fit-v5-20261207";
+    const MIN_SOURCE_IMAGE_SIZE = 600;
+
+    // Average color around the outside edge of a picture (white if the edge is see-through).
+    function getEdgeColor(bitmap) {
+        try {
+            const sample = document.createElement("canvas");
+            sample.width = 40;
+            sample.height = 40;
+            const sampleContext = sample.getContext("2d");
+            sampleContext.drawImage(bitmap, 0, 0, 40, 40);
+            const pixels = sampleContext.getImageData(0, 0, 40, 40).data;
+            let red = 0, green = 0, blue = 0, alpha = 0, count = 0;
+
+            for (let y = 0; y < 40; y++) {
+                for (let x = 0; x < 40; x++) {
+                    if (x > 1 && x < 38 && y > 1 && y < 38) continue;
+                    const i = (y * 40 + x) * 4;
+                    red += pixels[i];
+                    green += pixels[i + 1];
+                    blue += pixels[i + 2];
+                    alpha += pixels[i + 3];
+                    count++;
+                }
+            }
+
+            if (alpha / count < 200) {
+                return "#ffffff";
+            }
+
+            return "rgb(" + Math.round(red / count) + "," + Math.round(green / count) + "," + Math.round(blue / count) + ")";
+        } catch (error) {
+            return "#ffffff";
+        }
+    }
 
     async function prepareSubmissionImage(file, keepShape) {
         if (!file || file.size === 0) {
@@ -30,6 +64,13 @@ document.addEventListener("DOMContentLoaded", function () {
         const bitmap = await createImageBitmap(file, {
             imageOrientation: "from-image"
         });
+
+        // Too-small pictures get blurry when blown up, so refuse them.
+        if (Math.max(bitmap.width, bitmap.height) < MIN_SOURCE_IMAGE_SIZE) {
+            const smallSize = bitmap.width + " x " + bitmap.height;
+            bitmap.close();
+            throw new Error("This picture is too small (" + smallSize + " pixels) and will look blurry on the site. Please choose a bigger, clearer picture (at least " + MIN_SOURCE_IMAGE_SIZE + " pixels wide).");
+        }
         const canvas = document.createElement("canvas");
         canvas.width = OUTPUT_IMAGE_WIDTH;
         canvas.height = OUTPUT_IMAGE_HEIGHT;
@@ -43,34 +84,33 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         const context = canvas.getContext("2d");
-        const sourceAspect = bitmap.width / bitmap.height;
-        const targetAspect = canvas.width / canvas.height;
-        let sourceX = 0;
-        let sourceY = 0;
-        let sourceWidth = bitmap.width;
-        let sourceHeight = bitmap.height;
-
-        if (sourceAspect > targetAspect) {
-            sourceWidth = bitmap.height * targetAspect;
-            sourceX = (bitmap.width - sourceWidth) / 2;
-        } else if (sourceAspect < targetAspect) {
-            sourceHeight = bitmap.width / targetAspect;
-            sourceY = (bitmap.height - sourceHeight) / 2;
-        }
-
         context.imageSmoothingEnabled = true;
         context.imageSmoothingQuality = "high";
-        context.drawImage(
-            bitmap,
-            sourceX,
-            sourceY,
-            sourceWidth,
-            sourceHeight,
-            0,
-            0,
-            canvas.width,
-            canvas.height
-        );
+
+        if (keepShape) {
+            context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        } else {
+            // Logos and business pictures: fit the WHOLE picture inside the square
+            // (nothing cut off, nothing stretched) on a background that matches
+            // the picture's own edge color.
+            context.fillStyle = getEdgeColor(bitmap);
+            context.fillRect(0, 0, canvas.width, canvas.height);
+
+            const padding = 0.06;
+            const boxWidth = canvas.width * (1 - padding * 2);
+            const boxHeight = canvas.height * (1 - padding * 2);
+            const scale = Math.min(boxWidth / bitmap.width, boxHeight / bitmap.height);
+            const drawWidth = Math.round(bitmap.width * scale);
+            const drawHeight = Math.round(bitmap.height * scale);
+
+            context.drawImage(
+                bitmap,
+                Math.round((canvas.width - drawWidth) / 2),
+                Math.round((canvas.height - drawHeight) / 2),
+                drawWidth,
+                drawHeight
+            );
+        }
 
         const sourceDimensions = bitmap.width + "x" + bitmap.height;
         bitmap.close();
@@ -87,13 +127,22 @@ document.addEventListener("DOMContentLoaded", function () {
             });
         }
 
-        let blob = await canvasToBlob("image/webp", 0.84);
+        let blob = await canvasToBlob("image/webp", 0.92);
+
+        // Stay under the 2 MB upload limit.
+        if (blob.type === "image/webp" && blob.size > 1900000) {
+            blob = await canvasToBlob("image/webp", 0.84);
+        }
 
         // Some browsers (mostly older iPhones/iPads) can't make WEBP and
         // quietly hand back a huge PNG instead. Use a normal JPG in that case
         // so the picture stays well under the 2 MB limit.
         if (blob.type !== "image/webp") {
-            blob = await canvasToBlob("image/jpeg", 0.85);
+            blob = await canvasToBlob("image/jpeg", 0.9);
+
+            if (blob.size > 1900000) {
+                blob = await canvasToBlob("image/jpeg", 0.8);
+            }
         }
 
         const dataUrl = await new Promise(function (resolve, reject) {
@@ -503,6 +552,44 @@ document.addEventListener("DOMContentLoaded", function () {
 
     if (startDate) {
         startDate.addEventListener("change", updateEndDate);
+    }
+
+    // Show the business exactly how their picture will look before they submit.
+    const previewInput = submissionForm
+        ? submissionForm.querySelector('input[name="graphicUpload"]')
+        : null;
+
+    if (previewInput) {
+        const previewBox = document.createElement("div");
+        previewBox.className = "image-preview-box";
+        previewBox.style.margin = "10px 0";
+        previewInput.insertAdjacentElement("afterend", previewBox);
+
+        previewInput.addEventListener("change", async function () {
+            previewBox.innerHTML = "";
+            const chosenFile = previewInput.files ? previewInput.files[0] : null;
+
+            if (!chosenFile) {
+                return;
+            }
+
+            try {
+                const currentType = submissionType ? submissionType.value : "";
+                const prepared = await prepareSubmissionImage(
+                    chosenFile,
+                    ["event", "coupon", "hiring"].includes(currentType)
+                );
+
+                previewBox.innerHTML =
+                    '<p style="margin:0 0 6px;font-weight:bold;">This is how your picture will look on the site:</p>' +
+                    '<img src="' + prepared.dataUrl + '" alt="Picture preview" style="max-width:260px;width:100%;border-radius:8px;border:1px solid #555;">' +
+                    '<p style="margin:6px 0 0;font-size:13px;opacity:.8;">Not clear or not right? Choose a better picture before you submit.</p>';
+            } catch (error) {
+                previewInput.value = "";
+                previewBox.innerHTML =
+                    '<p style="margin:0;color:#ff6b6b;font-weight:bold;">' + error.message + '</p>';
+            }
+        });
     }
 
     if (submissionForm) {
