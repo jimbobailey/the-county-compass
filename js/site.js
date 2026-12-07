@@ -11,6 +11,7 @@ const categoryImages = {
   "Churches": "images/categories/churches.jpg",
   "Cleaning Services": "images/categories/cleaning-services.jpg",
   "Custom Crafts & Fabrication": "images/categories/shopping.jpg",
+  "Electrical Services": "images/categories/home-services.jpg",
   "Catering & Event Services": "images/categories/catering-event-services.jpg",
   "Entertainment": "images/categories/entertainment.jpg",
   "Fitness": "images/categories/fitness.jpg",

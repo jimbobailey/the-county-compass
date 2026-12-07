@@ -283,6 +283,7 @@ function getCategoryImage(category) {
     "Construction": "images/categories/home-services.jpg",
     "Custom Crafts & Fabrication": "images/categories/shopping.jpg",
     "Education & Training": "images/categories/professional-services.jpg",
+    "Electrical Services": "images/categories/home-services.jpg",
     "Entertainment": "images/categories/entertainment.jpg",
     "Financial Services": "images/categories/professional-services.jpg",
     "Fitness": "images/categories/fitness.jpg",

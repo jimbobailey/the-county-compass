@@ -133,6 +133,7 @@ document.addEventListener("DOMContentLoaded", function () {
         <option>Construction</option>
         <option>Custom Crafts & Fabrication</option>
         <option>Education & Training</option>
+        <option>Electrical Services</option>
         <option>Entertainment</option>
         <option>Financial Services</option>
         <option>Fitness</option>
