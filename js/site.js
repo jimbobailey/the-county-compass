@@ -19,6 +19,7 @@ const categoryImages = {
   "Gravel, Rock & Fill Dirt": "images/categories/home-services.jpg",
   "Handyman Services": "images/categories/home-services.jpg",
   "Health & Beauty": "images/categories/health-beauty.jpg",
+  "Heating & Cooling (HVAC)": "images/categories/home-services.jpg",
   "Home Improvement": "images/categories/home-services.jpg",
   "IT & Computer Repair": "images/categories/professional-services.jpg",
   "Land Clearing & Tractor Services": "images/categories/home-services.jpg",

@@ -191,6 +191,7 @@ document.addEventListener("DOMContentLoaded", function () {
         <option>Gravel, Rock & Fill Dirt</option>
         <option>Handyman Services</option>
         <option>Health & Beauty</option>
+        <option>Heating & Cooling (HVAC)</option>
         <option>Home Improvement</option>
         <option>Insurance</option>
         <option>IT & Computer Repair</option>

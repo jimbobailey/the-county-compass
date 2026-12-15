@@ -292,6 +292,7 @@ function getCategoryImage(category) {
     "Gravel, Rock & Fill Dirt": "images/categories/home-services.jpg",
     "Handyman Services": "images/categories/home-services.jpg",
     "Health & Beauty": "images/categories/health-beauty.jpg",
+    "Heating & Cooling (HVAC)": "images/categories/home-services.jpg",
     "Home Improvement": "images/categories/home-services.jpg",
     "Insurance": "images/categories/professional-services.jpg",
     "IT & Computer Repair": "images/categories/professional-services.jpg",
