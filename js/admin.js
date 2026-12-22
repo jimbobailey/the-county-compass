@@ -313,6 +313,7 @@ function getCategoryImage(category) {
     "Shopping": "images/categories/shopping.jpg",
     "Signs, Printing & Wraps": "images/categories/professional-services.jpg",
     "Towing & Recovery": "images/categories/automotive.jpg",
+    "Travel Agents": "images/categories/vacation-rentals.jpg",
     "Vacation Rentals & Lodging": "images/categories/vacation-rentals.jpg",
     "Weddings & Parties": "images/categories/catering-event-services.jpg",
     "Other": "images/categories/professional-services.jpg"

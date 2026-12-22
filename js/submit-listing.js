@@ -212,6 +212,7 @@ document.addEventListener("DOMContentLoaded", function () {
         <option>Signs, Printing & Wraps</option>
         <option>Tattoo & Piercing</option>
         <option>Towing & Recovery</option>
+        <option>Travel Agents</option>
         <option>Weddings & Parties</option>
         <option>Welding & Fabrication</option>
         <option>Other</option>

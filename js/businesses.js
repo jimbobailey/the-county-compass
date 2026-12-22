@@ -34,6 +34,7 @@ const categoryImages = {
   "Real Estate": "images/categories/real-estate.jpg",
   "Shopping": "images/categories/shopping.jpg",
   "Signs, Printing & Wraps": "images/categories/professional-services.jpg",
+  "Travel Agents": "images/categories/vacation-rentals.jpg",
   "Other": "images/categories/professional-services.jpg"
 };
 
