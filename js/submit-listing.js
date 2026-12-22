@@ -179,6 +179,7 @@ document.addEventListener("DOMContentLoaded", function () {
         <option>Catering & Event Services</option>
         <option>Churches</option>
         <option>Clothing & Apparel</option>
+        <option>Coffee Shops</option>
         <option>Construction</option>
         <option>Custom Crafts & Fabrication</option>
         <option>Education & Training</option>

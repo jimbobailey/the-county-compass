@@ -279,6 +279,7 @@ function getCategoryImage(category) {
     "Automotive Services": "images/categories/automotive.jpg",
     "Catering & Event Services": "images/categories/catering-event-services.jpg",
     "Churches": "images/categories/churches.jpg",
+    "Coffee Shops": "images/categories/food-dining.jpg",
     "Cleaning Services": "images/categories/cleaning-services.jpg",
     "Construction": "images/categories/home-services.jpg",
     "Custom Crafts & Fabrication": "images/categories/shopping.jpg",

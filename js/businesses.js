@@ -15,6 +15,7 @@ const categoryImages = {
   "Automotive Repair": "images/categories/automotive.jpg",
   "Automotive Services": "images/categories/automotive.jpg",
   "Churches": "images/categories/churches.jpg",
+  "Coffee Shops": "images/categories/food-dining.jpg",
   "Custom Crafts & Fabrication": "images/categories/shopping.jpg",
   "Electrical Services": "images/categories/home-services.jpg",
   "Catering & Event Services": "images/categories/catering-event-services.jpg",

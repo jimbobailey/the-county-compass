@@ -531,30 +531,30 @@
 <div class="page-wrap">
 
   <div class="free-now-banner">
-    <div class="free-now-alert">LIMITED TIME TESTING PHASE</div>
+    <div class="free-now-alert" style="display:none;">LIMITED TIME TESTING PHASE</div>
 
     <div class="free-now-big">
       FREE RIGHT NOW
     </div>
 
-    <div class="free-now-small">
+    <div class="free-now-small" style="display:none;">
       No payment. No credit card. No obligation.
     </div>
 
-    <div class="free-now-bottom">
+    <div class="free-now-bottom" style="display:none;">
       When official pricing begins, you can choose to stay listed or have your ad removed.
     </div>
   </div>
 
 <div class="box">
     <div class="info-box">
-      All submissions are reviewed before being published.<br><br>
+      All submissions are reviewed before being published.<span style="display:none;"><br><br>
       No payment is required during submission.<br>
-      You will only be contacted for payment after your submission is approved.
+      You will only be contacted for payment after your submission is approved.</span>
     </div>
   </div>
 
-  <div class="box">
+  <div class="box" style="display:none;"> <!-- PRICING HIDDEN: remove style to show again -->
     <h3>Listing & Advertising Options</h3>
 
     <div class="pricing-grid">
@@ -644,6 +644,7 @@
         <option>Churches</option>
         <option>Cleaning Services</option>
         <option>Clothing & Apparel</option>
+        <option>Coffee Shops</option>
         <option>Construction</option>
         <option>Custom Crafts & Fabrication</option>
         <option>Education & Training</option>
@@ -705,6 +706,7 @@
       <label>Description</label>
       <textarea name="description" required maxlength="200"></textarea>
 
+      <div style="display:none;"> <!-- PRICING HIDDEN -->
       <label>Package Length</label>
       <select name="packageLength" id="packageLength"></select>
       <div id="pricingSummary" class="pricing-summary">
@@ -722,6 +724,7 @@
     </div>
 
      </div>
+      </div> <!-- END PRICING HIDDEN -->
       <label>Start Date</label>
       <input type="date" name="startDate" id="startDate">
       <label id="eventTimeLabel" style="display:none;">Event Time</label>
