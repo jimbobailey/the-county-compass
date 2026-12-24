@@ -37,6 +37,13 @@
 </header>
 
 <div class="container">
+  <div id="picFolderBar" class="submission-card" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;">
+    <strong style="color:orange;">Save pictures to this PC:</strong>
+    <span id="picFolderStatus">Checking...</span>
+    <button type="button" class="deny-btn" onclick="choosePictureFolder()">Choose site folder</button>
+    <button type="button" class="deny-btn" onclick="saveAllOnlinePictures()">Save all online pictures now</button>
+    <span style="width:100%;opacity:.7;font-size:13px;">When you approve a Business or Sponsor, its picture is saved into images\businesses and images\ads in your site folder (named after the business). Pick the "the-county-compass" folder once.</span>
+  </div>
   <div id="loading" class="loading">Loading submissions...</div>
   <div id="submissions"></div>
 </div>
@@ -95,8 +102,170 @@ function makeImageField(value){
   `;
 }
 
+/* ===== SAVE PICTURES STRAIGHT INTO THE SITE FOLDER ON THIS PC ===== */
+const PIC_DB = "countyCompassPictureFolder";
+
+function picDb(){
+  return new Promise(function(resolve, reject){
+    const req = indexedDB.open(PIC_DB, 1);
+    req.onupgradeneeded = function(){ req.result.createObjectStore("handles"); };
+    req.onsuccess = function(){ resolve(req.result); };
+    req.onerror = function(){ reject(req.error); };
+  });
+}
+
+async function picDbGet(){
+  try{
+    const db = await picDb();
+    return await new Promise(function(resolve){
+      const r = db.transaction("handles").objectStore("handles").get("site");
+      r.onsuccess = function(){ resolve(r.result || null); };
+      r.onerror = function(){ resolve(null); };
+    });
+  }catch(e){ return null; }
+}
+
+async function picDbSet(handle){
+  const db = await picDb();
+  await new Promise(function(resolve, reject){
+    const tx = db.transaction("handles", "readwrite");
+    tx.objectStore("handles").put(handle, "site");
+    tx.oncomplete = resolve; tx.onerror = function(){ reject(tx.error); };
+  });
+}
+
+async function imagesFolderFrom(siteHandle){
+  if(siteHandle.name.toLowerCase() === "images") return siteHandle;
+  return await siteHandle.getDirectoryHandle("images");
+}
+
+async function showPictureFolderStatus(){
+  const status = document.getElementById("picFolderStatus");
+  if(!window.showDirectoryPicker){
+    status.textContent = "This browser can't save to folders. Use Chrome or Edge.";
+    return;
+  }
+  const handle = await picDbGet();
+  status.textContent = handle ? ("Folder: " + handle.name) : "No folder chosen yet.";
+}
+
+async function choosePictureFolder(){
+  if(!window.showDirectoryPicker){
+    alert("Use Chrome or Edge to save pictures to your PC.");
+    return null;
+  }
+  try{
+    const handle = await window.showDirectoryPicker({ id: "county-compass-site", mode: "readwrite" });
+    try{
+      await imagesFolderFrom(handle);
+    }catch(e){
+      alert('That folder has no "images" folder inside. Pick your "the-county-compass" site folder.');
+      return null;
+    }
+    await picDbSet(handle);
+    await showPictureFolderStatus();
+    return handle;
+  }catch(e){
+    return null;
+  }
+}
+
+// Call this right when a button is clicked, so the browser can ask for permission.
+async function getPictureFolder(){
+  if(!window.showDirectoryPicker) return null;
+  let handle = await picDbGet();
+  if(!handle) return await choosePictureFolder();
+  let perm = await handle.queryPermission({ mode: "readwrite" });
+  if(perm !== "granted") perm = await handle.requestPermission({ mode: "readwrite" });
+  return perm === "granted" ? handle : null;
+}
+
+function pictureFileName(name){
+  return (String(name || "listing").toLowerCase()
+    .replace(/&/g, " and ")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 50)) || "listing";
+}
+
+function pictureExtension(bytes){
+  if(bytes[0] === 0x89 && bytes[1] === 0x50) return ".png";
+  if(bytes[0] === 0xFF && bytes[1] === 0xD8) return ".jpg";
+  return ".webp";
+}
+
+async function fileExists(folder, fileName){
+  try{ await folder.getFileHandle(fileName); return true; }catch(e){ return false; }
+}
+
+// Saves one online picture into images/<subfolder>. Returns the saved path or "".
+async function savePictureToFolder(siteHandle, url, subfolder, name, skipIfSaved){
+  const response = await fetch(url);
+  if(!response.ok) throw new Error("Picture could not be downloaded.");
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  const images = await imagesFolderFrom(siteHandle);
+  const folder = await images.getDirectoryHandle(subfolder, { create: true });
+  const base = pictureFileName(name);
+  const ext = pictureExtension(bytes);
+  let fileName = base + ext;
+  if(skipIfSaved && await fileExists(folder, fileName)) return "";
+  let n = 2;
+  while(await fileExists(folder, fileName)){
+    fileName = base + "-" + n + ext;
+    n++;
+  }
+  const fileHandle = await folder.getFileHandle(fileName, { create: true });
+  const writable = await fileHandle.createWritable();
+  await writable.write(bytes);
+  await writable.close();
+  return "images/" + subfolder + "/" + fileName;
+}
+
+function isOnlinePicture(url){
+  return typeof url === "string" && url.indexOf("submission-image?id=") !== -1;
+}
+
+async function saveAllOnlinePictures(){
+  const siteHandle = await getPictureFolder();
+  if(!siteHandle){ alert("No folder chosen, so nothing was saved."); return; }
+  try{
+    const [businesses, ads] = await Promise.all([
+      fetch("/.netlify/functions/businesses", { cache: "no-store" }).then(function(r){ return r.json(); }),
+      fetch("/.netlify/functions/ads", { cache: "no-store" }).then(function(r){ return r.json(); })
+    ]);
+    const saved = [];
+    const done = {};
+    async function saveOnce(url, subfolder, name){
+      const key = subfolder + "|" + pictureFileName(name);
+      if(done[key]) return;
+      done[key] = true;
+      const path = await savePictureToFolder(siteHandle, url, subfolder, name, true);
+      if(path) saved.push(path);
+    }
+    for(const b of businesses){
+      if(isOnlinePicture(b.image)) await saveOnce(b.image, "businesses", b.name);
+    }
+    for(const a of ads){
+      if(isOnlinePicture(a.image)) await saveOnce(a.image, "ads", a.title);
+    }
+    alert(saved.length ? ("Saved " + saved.length + " picture(s):\n\n" + saved.join("\n")) : "All online pictures are already saved in your folder.");
+  }catch(e){
+    alert("Pictures were not saved: " + e.message);
+  }
+}
+
 async function markSubmissionHandled(submissionId, action, approvedAs, submissionData, options){
   options = options || {};
+
+  // Get the picture folder first (right after the click) so the browser can ask permission.
+  let pictureFolder = null;
+  const savesPictures =
+    action === "approved" &&
+    (approvedAs === "business" || approvedAs === "sponsor") &&
+    isOnlinePicture(submissionData && submissionData.imageUrl);
+  if(savesPictures){
+    pictureFolder = await getPictureFolder();
+  }
   const confirmText =
     action === "deleted"
       ? "Delete this submission from the pending page?"
@@ -128,12 +297,35 @@ async function markSubmissionHandled(submissionId, action, approvedAs, submissio
     return;
   }
 
+  let pictureMsg = "";
+  if(savesPictures){
+    if(!pictureFolder){
+      pictureMsg = "\n\nPicture NOT saved to your PC (no folder chosen). Use \"Save all online pictures now\" at the top.";
+    }else{
+      try{
+        const name = submissionData.businessName || "listing";
+        const savedPaths = [];
+        if(approvedAs === "business"){
+          savedPaths.push(await savePictureToFolder(pictureFolder, submissionData.imageUrl, "businesses", name));
+        }
+        if(approvedAs === "sponsor" || options.freeAd){
+          savedPaths.push(await savePictureToFolder(pictureFolder, submissionData.adImageUrl || submissionData.imageUrl, "ads", name));
+        }
+        pictureMsg = "\n\nPicture saved to your PC:\n" + savedPaths.join("\n");
+      }catch(e){
+        pictureMsg = "\n\nPicture NOT saved to your PC: " + e.message;
+      }
+    }
+  }
+
   if(result.record && approvedAs === "business"){
     const pageNames = {homepage:"Homepage", businesses:"Businesses page", deals:"Deals page", events:"Events page", hiring:"Hiring page"};
     let msg = "Approved.";
     if(result.record.featuredLocation){ msg += "\nFeatured on: " + (pageNames[result.record.featuredLocation] || result.record.featuredLocation); }
     if(result.record.freeAdLocation){ msg += "\nFree ad on: " + (pageNames[result.record.freeAdLocation] || result.record.freeAdLocation); }
-    alert(msg);
+    alert(msg + pictureMsg);
+  }else if(pictureMsg){
+    alert("Approved." + pictureMsg);
   }
 
   const card = document.getElementById("submission-card-" + submissionId);
@@ -303,6 +495,7 @@ async function loadSubmissions(){
 }
 
 loadSubmissions();
+showPictureFolderStatus();
 </script>
 
 </body>
